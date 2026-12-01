@@ -432,7 +432,7 @@ pub async fn sign_apdu(io: HostIO, ctx: &RunCtx, settings: Settings, ui: UserInt
             reject::<()>(SyscallError::InvalidParameter as u16).await;
         }
         info!("sign_apdu: about to eddsa_sign and result_final");
-        if let Some(sig) = { eddsa_sign(&path, true, &hash.0).ok() } {
+        if let Ok(sig) = eddsa_sign(&path, true, &hash.0) {
             io.result_final(&sig.0[0..]).await;
             info!("sign_apdu: result_final sent");
         } else {

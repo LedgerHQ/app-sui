@@ -66,15 +66,11 @@
 //! ```
 //!
 #![no_std]
-#![feature(type_alias_impl_trait)]
 #![cfg_attr(not(version("1.63")), feature(cell_filter_map))]
 #![feature(cfg_version)]
+#![cfg_attr(all(target_os = "none", not(version("1.64"))), feature(future_poll_fn))]
 #![cfg_attr(
-    all(target_family = "bolos", not(version("1.64"))),
-    feature(future_poll_fn)
-)]
-#![cfg_attr(
-    all(target_family = "bolos", not(version("1.65"))),
+    all(target_os = "none", not(version("1.65"))),
     feature(generic_associated_types)
 )]
 #![cfg_attr(version("1.71"), feature(impl_trait_in_assoc_type))]
@@ -331,15 +327,15 @@ impl HostIO {
             == Some(HostToLedgerCmd::START)
         {
             let mut params = ArrayVec::<ByteStream, N>::new();
-            for param in self.get_comm().ok()?.get_data().ok()?[1..].chunks_exact(HASH_LEN) {
+            for param in self.get_comm().ok()?.get_data().ok()?[1..]
+                .as_chunks::<HASH_LEN>()
+                .0
+            {
                 info!("Creating ByteStream for chunk: {:02x?}", param);
                 params
                     .try_push(ByteStream {
                         host_io: self,
-                        current_chunk: param
-                            .try_into()
-                            .or(Err(SyscallError::InvalidParameter))
-                            .ok()?,
+                        current_chunk: *param,
                         current_offset: 0,
                     })
                     .ok()?;

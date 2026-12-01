@@ -1,7 +1,7 @@
-#![cfg_attr(target_family = "bolos", no_std)]
-#![cfg_attr(target_family = "bolos", no_main)]
+#![cfg_attr(target_os = "none", no_std)]
+#![cfg_attr(target_os = "none", no_main)]
 
-#[cfg(not(target_family = "bolos"))]
+#[cfg(not(target_os = "none"))]
 fn main() {}
 
 use sui::app_main::*;

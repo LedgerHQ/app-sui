@@ -8,10 +8,10 @@ pub use bstringify::bstringify;
 use core::fmt::Write;
 pub use paste::paste;
 
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 #[allow(unused_imports)]
 use ledger_device_sdk::testing::TestType;
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 use testmacro::test_item as test; // , Pic};
 
 // Monoid when A=Self, otherwise conceptually obeys
@@ -1918,7 +1918,7 @@ mod tests {
         v.try_extend_from_slice(c).ok()?;
         Some(v)
     }
-    #[cfg(all(target_family = "bolos", test))]
+    #[cfg(all(target_os = "none", test))]
     use testmacro::test_item as test;
 
     #[test]

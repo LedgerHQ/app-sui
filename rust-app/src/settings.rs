@@ -1,11 +1,10 @@
 use ledger_device_sdk::nvm::*;
-use ledger_device_sdk::NVMData;
 
-// This is necessary to store the object in NVM and not in RAM
 const SETTINGS_SIZE: usize = 10;
-#[link_section = ".nvm_data"]
-static mut SETTINGS: NVMData<AtomicStorage<[u8; SETTINGS_SIZE]>> =
-    NVMData::new(AtomicStorage::new(&[0u8; 10]));
+// `nvm_data!` is necessary to store the object in NVM and not in RAM
+ledger_device_sdk::nvm_data! {
+    static mut SETTINGS: AtomicStorage<[u8; SETTINGS_SIZE]> = AtomicStorage::new(&[0u8; 10]);
+}
 
 const BLINDSIGN_IX: usize = 0;
 
@@ -19,9 +18,17 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Returns mutable access to the raw persisted settings storage, for `nvm_settings`.
+    ///
+    /// # Safety
+    /// No other reference to the storage may be in use while the returned one is: call it
+    /// once, when the settings screen is built, and do not read the storage through another
+    /// reference while that screen is shown.
     #[inline(never)]
-    pub fn get_mut(&mut self) -> &mut AtomicStorage<[u8; SETTINGS_SIZE]> {
+    pub unsafe fn get_mut(&mut self) -> &'static mut AtomicStorage<[u8; SETTINGS_SIZE]> {
         let data = &raw mut SETTINGS;
+        // SAFETY: the pointer to the static is valid and aligned, and the caller guarantees
+        // that no other reference to the storage is in use while the returned one is.
         unsafe { (*data).get_mut() }
     }
 

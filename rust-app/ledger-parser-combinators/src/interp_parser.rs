@@ -1229,12 +1229,12 @@ where
 #[cfg(test)]
 mod test {
 
-#[cfg(all(target_family="bolos", test))]
+#[cfg(all(target_os = "none", test))]
     use testmacro::test_item as test;
-#[cfg(all(target_family="bolos", test))]
+#[cfg(all(target_os = "none", test))]
 #[allow(unused_imports)]
     use ledger_device_sdk::{TestType, debug_print}; // , Pic};
-#[cfg(all(not(target_family="bolos"), test))]
+#[cfg(all(not(target_os = "none"), test))]
     fn debug_print(_s: &str) {
     }
 

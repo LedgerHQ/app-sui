@@ -57,11 +57,7 @@ impl<'a, T: Copy + core::fmt::Debug, const N: usize> TrieCursor<'a, T, N> {
         let mut iptr = 0;
         let mut n = *self;
         while iptr < input.len() {
-            if let Some(next) = n.step(input[iptr]) {
-                n = next;
-            } else {
-                return None;
-            }
+            n = n.step(input[iptr])?;
             iptr += 1;
         }
         Some(n)
