@@ -17,7 +17,6 @@ use crate::crypto_helpers::common::{Address, HexSlice};
 use crate::crypto_helpers::hasher::HexHash;
 use core::cell::RefCell;
 use either::*;
-use ledger_device_sdk::nbgl::*;
 
 use super::*;
 
@@ -370,7 +369,7 @@ impl UserInterface {
 
         // Nano screens are narrower, so labels are shorter there and the operation
         // gets its own screen instead of a long review title.
-        let nano = cfg!(any(target_os = "nanosplus", target_os = "nanox"));
+        let nano = cfg!(any(ledger_device = "nanosplus", ledger_device = "nanox"));
 
         // Owned values the fields borrow, built before the fields themselves:
         // `values` before the accounts, `after` between them and the gas.
