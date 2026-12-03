@@ -743,10 +743,10 @@ mod test {
     // trace_macros!(true);
     // trace_macros!(false);
 
-    #[cfg(target_family = "bolos")]
+    #[cfg(target_os = "none")]
     #[allow(unused_imports)]
     use ledger_device_sdk::testing::TestType;
-    #[cfg(target_family = "bolos")]
+    #[cfg(target_os = "none")]
     use testmacro::test_item as test;
 
     #[derive(Clone)]

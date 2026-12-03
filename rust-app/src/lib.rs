@@ -6,18 +6,18 @@
 // Hack to fix build with nightly-2024-11-22
 #![allow(incomplete_features)]
 #![cfg_attr(version("1.84"), feature(generic_const_exprs))]
-#![cfg_attr(all(target_family = "bolos", test), no_main)]
-#![cfg_attr(target_family = "bolos", feature(custom_test_frameworks))]
+#![cfg_attr(all(target_os = "none", test), no_main)]
+#![cfg_attr(target_os = "none", feature(custom_test_frameworks))]
 #![reexport_test_harness_main = "test_main"]
 #![cfg_attr(
-    target_family = "bolos",
+    target_os = "none",
     test_runner(ledger_device_sdk::testing::sdk_test_runner)
 )]
 #![feature(cfg_version)]
 #![cfg_attr(all(not(version("1.65"))), feature(generic_associated_types))]
 #![cfg_attr(version("1.71"), feature(impl_trait_in_assoc_type))]
 
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 #[no_mangle]
 extern "C" fn sample_main() {
     use ledger_device_sdk::exit_app;
@@ -27,19 +27,19 @@ extern "C" fn sample_main() {
 
 pub mod interface;
 
-#[cfg(target_family = "bolos")]
+#[cfg(target_os = "none")]
 pub mod utils;
 
 pub mod handle_apdu;
 
 pub mod implementation;
 
-#[cfg(target_family = "bolos")]
+#[cfg(target_os = "none")]
 pub mod crypto_helpers;
 
 pub mod parser;
 
-#[cfg(target_family = "bolos")]
+#[cfg(target_os = "none")]
 pub mod settings;
 
 pub mod ui;
@@ -50,12 +50,12 @@ pub mod swap;
 
 pub mod ctx;
 
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 use core::panic::PanicInfo;
 /// In case of runtime problems, return an internal error and exit the app
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 #[inline]
-#[cfg_attr(all(target_family = "bolos", test), panic_handler)]
+#[cfg_attr(all(target_os = "none", test), panic_handler)]
 pub fn exiting_panic(_info: &PanicInfo) -> ! {
     //let mut comm = io::Comm::new();
     //comm.reply(io::StatusWords::Panic);

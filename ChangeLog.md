@@ -1,5 +1,9 @@
 # Change Log
 
+## 1.6.1
+* Build with the built-in Rust targets (`thumbv6m-none-eabi` for Nano X, `thumbv8m.main-none-eabi` for the other devices) instead of custom target specifications
+* Update the Rust SDK to 1.47.1 and the Rust nightly to 2026-09-15
+
 ## 1.6.0
 * Clear-sign Hashi (Sui-native Bitcoin bridge) transactions on mainnet and testnet: hBTC withdrawal to a Bitcoin address (P2WPKH or P2TR), withdrawal cancel and deposit registration
 * Refuse Hashi transactions in swap mode

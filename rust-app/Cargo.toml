@@ -1,6 +1,6 @@
 [package]
 name = "sui"
-version = "1.6.0"
+version = "1.6.1"
 authors = ["Obsidian Systems"]
 edition = "2021"
 autobins = false
@@ -10,7 +10,7 @@ resolver = "2"
 members = ["alamgu-async-block"]
 
 [workspace.dependencies]
-ledger_device_sdk = { version = "1.42.2" }
+ledger_device_sdk = { version = "1.47.1" }
 arrayvec = { version = "0.7.2", default-features = false }
 pin-project = "1.0.12"
 
@@ -42,10 +42,10 @@ speculos = [
     "ledger_device_sdk/log_trace",
 ]
 
-[target.'cfg(target_family = "bolos")'.dependencies]
+[target.'cfg(target_os = "none")'.dependencies]
 ledger_device_sdk = { workspace = true, features = ["sys", "nano_nbgl"] }
 
-[target.'cfg(target_family = "bolos")'.dev-dependencies]
+[target.'cfg(target_os = "none")'.dev-dependencies]
 ledger_device_sdk = { workspace = true, features = [
     "sys",
     "nano_nbgl",
@@ -75,19 +75,24 @@ opt-level = 0
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [
-    'cfg(target_os, values("nanos", "nanosplus", "nanox", "flex", "stax", "apex_p"))',
+    'cfg(ledger_device, values("nanosplus", "nanox", "flex", "stax", "apex_p"))',
 ] }
 [package.metadata.ledger]
 name = "Sui"
 path = ["44'/784'"]
 curve = ["ed25519"]
 flags = "0x800"
+builtin_target = true
 
 [package.metadata.ledger.nanox]
 icon = "sui-small.gif"
+# Per-device flags: the built-in triple is shared by several devices, so
+# [target.<device>] sections of .cargo/config.toml do not apply.
+rustflags = ["-Ccodegen-units=1", "-Csave-temps", "-Cembed-bitcode"]
 
 [package.metadata.ledger.nanosplus]
 icon = "sui-small.gif"
+rustflags = ["-Ccodegen-units=1", "-Csave-temps", "-Cembed-bitcode"]
 
 [package.metadata.ledger.stax]
 icon = "sui_32x32.gif"

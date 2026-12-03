@@ -14,15 +14,17 @@ This is a Ledger hardware wallet application for the Sui blockchain, built using
 
 ### Device Targeting
 Use conditional compilation extensively:
-- `target_family = "bolos"` - all Ledger devices
-- `target_os = "stax"/"flex"/"apex_p"` - NBGL-based devices (newer UI)
-- `target_os = "nanosplus"/"nanox"` - BAGL-based devices (older UI)
+- `target_os = "none"` - all Ledger devices (the built-in `thumbv6m-none-eabi` / `thumbv8m.main-none-eabi` triples, built with `cargo ledger`)
+- `ledger_device = "stax"/"flex"/"apex_p"` - NBGL-based devices (newer UI)
+- `ledger_device = "nanosplus"/"nanox"` - BAGL-based devices (older UI)
+
+Never select a device with `target_os`: it is `none` on every device.
 
 Example pattern from [rust-app/src/lib.rs](rust-app/src/lib.rs):
 ```rust
-#[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+#[cfg(any(ledger_device = "stax", ledger_device = "flex", ledger_device = "apex_p"))]
 pub mod main_stax;
-#[cfg(not(any(target_os = "stax", target_os = "flex", target_os = "apex_p")))]
+#[cfg(not(any(ledger_device = "stax", ledger_device = "flex", ledger_device = "apex_p")))]
 pub mod main_nanos;
 ```
 

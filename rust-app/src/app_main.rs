@@ -59,16 +59,21 @@ pub fn app_main(ctx: &RunCtx) {
 
     let settings_strings = [[
         "Blind Signing",
-        #[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+        #[cfg(any(
+            ledger_device = "stax",
+            ledger_device = "flex",
+            ledger_device = "apex_p"
+        ))]
         "Sign transactions for which details cannot be verified",
-        #[cfg(any(target_os = "nanosplus", target_os = "nanox"))]
+        #[cfg(any(ledger_device = "nanosplus", ledger_device = "nanox"))]
         "Transactions",
     ]];
 
     let main_menu = SingleThreaded(RefCell::new(
         NbglHomeAndSettings::new()
             .glyph(&APP_ICON_HOME)
-            .settings(settings.get_mut(), &settings_strings)
+            // SAFETY: this is the only reference to the settings storage kept by the screen.
+            .nvm_settings(unsafe { settings.get_mut() }, &settings_strings)
             .infos("Sui", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_AUTHORS")),
     ));
     let do_refresh_val = true;

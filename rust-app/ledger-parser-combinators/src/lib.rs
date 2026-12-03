@@ -1,11 +1,8 @@
-#![cfg_attr(target_family = "bolos", no_std)]
+#![cfg_attr(target_os = "none", no_std)]
 #![allow(incomplete_features)]
 #![feature(min_specialization)]
 #![feature(auto_traits)]
 #![feature(negative_impls)]
-#![feature(trace_macros)]
-#![feature(log_syntax)]
-#![feature(type_alias_impl_trait)]
 #![feature(generic_const_exprs)]
 #![feature(cfg_version)]
 #![feature(macro_metavar_expr)]
@@ -18,11 +15,11 @@
 #![cfg_attr(not(version("1.64")), feature(future_poll_fn))]
 #![cfg_attr(not(version("1.65")), feature(generic_associated_types))]
 #![cfg_attr(version("1.71"), feature(impl_trait_in_assoc_type))]
-#![cfg_attr(all(target_family = "bolos", test), no_main)]
-#![cfg_attr(target_family = "bolos", feature(custom_test_frameworks))]
+#![cfg_attr(all(target_os = "none", test), no_main)]
+#![cfg_attr(target_os = "none", feature(custom_test_frameworks))]
 #![reexport_test_harness_main = "test_main"]
 #![cfg_attr(
-    target_family = "bolos",
+    target_os = "none",
     test_runner(ledger_device_sdk::testing::sdk_test_runner)
 )]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -85,7 +82,7 @@ pub mod async_parser;
 pub mod bcs;
 pub mod protobufs;
 
-#[cfg(all(target_family = "bolos", test))]
+#[cfg(all(target_os = "none", test))]
 mod test {
     #![cfg_attr(not(version("1.64")), allow(unused))]
     const RELOC_SIZE: usize = 10 * 1024;
