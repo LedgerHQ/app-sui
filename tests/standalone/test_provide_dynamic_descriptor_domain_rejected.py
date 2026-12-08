@@ -2,11 +2,12 @@
 #
 # 1. Domain binding. The SDK verifies the descriptor's signature against the
 #    COIN_META key, which every app taking dynamic token descriptors shares, and
-#    leaves version, app name and SLIP-44 coin type unchecked. A descriptor signed
-#    for another app's token was therefore accepted and installed as a Sui token.
-#    Each case below changes one domain field of an otherwise valid descriptor and
-#    must be refused with TLV_ERROR_OFFSET + TlvError::HandlerFailed. Without the
-#    check the APDU succeeds and no exception is raised.
+#    leaves version, app name and SLIP-44 coin type unchecked; SDK versions before
+#    1.48.1 left the structure type unchecked too. A descriptor signed for another
+#    app's token, or for another structure, was therefore accepted and installed as
+#    a Sui token. Each case below changes one domain field of an otherwise valid
+#    descriptor and must be refused with TLV_ERROR_OFFSET + TlvError::HandlerFailed.
+#    Without the check the APDU succeeds and no exception is raised.
 #
 # 2. Empty TUID module or struct name. A Move identifier is never empty; such a
 #    TUID must be refused with TlvError::HandlerFailed.
@@ -32,7 +33,10 @@ DEEP_ADDRESS = "0xdeeb7a4662eec9f2f3def03fb937a663dddaa2e215b8078a284d026b7946c2
     {"coin_type": 0x8000027D},  # Aptos, SLIP-44 637
     {"coin_type": 0x80000310_00},  # 5 bytes, not a u32
     {"version": 2},
-], ids=["app_aptos", "app_lowercase", "coin_type_aptos", "coin_type_overlong", "version_2"])
+    {"structure_type": 0x91},
+    {"structure_type": 0x190},  # its low byte is 0x90
+], ids=["app_aptos", "app_lowercase", "coin_type_aptos", "coin_type_overlong", "version_2",
+        "structure_type_0x91", "structure_type_0x190"])
 def test_provide_dynamic_descriptor_foreign_domain_rejected(backend, firmware, overrides):
     client = Client(backend, use_block_protocol=True)
 
