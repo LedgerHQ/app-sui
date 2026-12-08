@@ -786,9 +786,10 @@ pub struct PtbFacts {
     /// A command moved value into or out of the gas coin, which in a sponsored
     /// transaction belongs to the sponsor rather than the sender.
     pub touches_gas_coin: bool,
-    /// The stake principal included the gas coin, by value or inside the coin
-    /// vector of `request_add_stake_mul_coin`.
-    pub stakes_gas_coin: bool,
+    /// The reviewed command consumed the gas coin by value: transferred it, or
+    /// staked it (directly or inside the coin vector of
+    /// `request_add_stake_mul_coin`).
+    pub consumes_gas_coin: bool,
     /// A SIP-58 FundsWithdrawal drew on the gas sponsor's address balance.
     pub withdraws_from_sponsor: bool,
     /// Recipient of a `coin::send_funds`, which moves a coin into an address balance
@@ -1183,6 +1184,7 @@ impl<BS: Clone + Readable, OD: Clone + HasObjectData> AsyncParser<ProgrammableTr
             // see this for every shape, so it is reported separately.
             flow.touches_gas_coin =
                 added_amount_to_gas_coin != 0 || split_amount_from_gas_coin != 0;
+            flow.consumes_gas_coin = includes_gas_coin;
 
             let programmable_tx = match tx_type {
                 ProgrammableTransactionTypeState::TransferTx => {
@@ -1251,11 +1253,6 @@ impl<BS: Clone + Readable, OD: Clone + HasObjectData> AsyncParser<ProgrammableTr
                             .await
                         }
                     };
-
-                    // Only the stake shape reports this: transferring the gas coin
-                    // names its recipient on screen, whereas a stake never names
-                    // the account the resulting position accrues to.
-                    flow.stakes_gas_coin = includes_gas_coin;
 
                     // Net GasCoin adjustment from any MergeCoins/SplitCoins
                     // touching it before being staked (B2CA-2793 findings 3/5) is
@@ -3425,16 +3422,18 @@ async fn transaction_data_v1_tail<BS: Clone + Readable, OD: HasObjectData>(
         .await;
     }
 
-    // request_add_stake transfers the resulting StakedSui to
-    // tx_context::sender(). Every stake input other than the gas
-    // coin must be owned by the sender, so this is precisely the
-    // case where the signer supplies the principal and another
-    // account keeps the position -- and because gas comes out of
-    // that same coin, the amount given away is not even exactly
-    // knowable before execution. A stake funded from the sender's
-    // own coins stays clear-signable and names its owner.
-    if principals.is_sponsored() && flow.stakes_gas_coin {
-        error!("Sponsored tx stakes the sponsor's gas coin");
+    // In a sponsored transaction the gas coin is the sponsor's and
+    // every other input is the sender's, but the review names the
+    // sender as `From` and the sponsor only as paying gas. Consuming
+    // the gas coin by value therefore shows the sponsor's balance as
+    // sent by the sender: a transfer moves it to the recipient, and a
+    // stake (request_add_stake sends the StakedSui to
+    // tx_context::sender()) hands the position to the sender. Since
+    // gas comes out of that same coin, the amount is not even exactly
+    // knowable before execution. A transfer or stake funded from the
+    // sender's own coins stays clear-signable.
+    if principals.is_sponsored() && flow.consumes_gas_coin {
+        error!("Sponsored tx consumes the sponsor's gas coin");
         reject_on::<()>(
             core::file!(),
             core::line!(),
