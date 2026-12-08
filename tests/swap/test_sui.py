@@ -527,6 +527,24 @@ class TestsSui:
                                                   "")
         assert e.value.status == Errors.SUI_SWAP_TX_PARAM_MISMATCH
 
+    # Negative: Exchange passes amounts as 128-bit buffers, and the app read only their
+    # low 64 bits, so 2^64 + x was shown, and later matched, as x. An amount or fee
+    # that does not fit in a u64 must be refused while Exchange gathers the printable
+    # amount. Before the fix the call succeeded and the swap went on to the UI with
+    # the truncated value, so no exception was raised here.
+    @pytest.mark.parametrize("field", ["amount", "fees"])
+    def test_sui_swap_rejects_u64_overflow(self, backend, exchange_navigation_helper, field):
+        runner = GenericSuiTests(backend, exchange_navigation_helper)
+        amount = runner.valid_send_amount_1
+        fees = runner.valid_fees_1
+        if field == "amount":
+            amount += 1 << 64
+        else:
+            fees += 1 << 64
+        with pytest.raises(ExceptionRAPDU) as e:
+            runner.perform_valid_swap_from_custom(runner.valid_destination_1, amount, fees, "")
+        assert e.value.status == EXCHANGE_PRINTABLE_AMOUNT_MISSING
+
     # Positive: the unknown ticker is accepted once a matching dynamic descriptor is provided.
     @pytest.mark.parametrize('test_to_run', ALL_TESTS_EXCEPT_MEMO_AND_THORSWAP)
     def test_sui_unknown_token_dynamic(self, backend, exchange_navigation_helper, test_to_run):

@@ -106,6 +106,18 @@ impl CoinConfig {
     }
 }
 
+/// Exchange passes amounts as right-aligned big-endian buffers of up to 128 bits.
+/// Sui amounts are u64, so a value with any non-zero byte above the low 8 cannot be
+/// represented and must be refused rather than reduced mod 2^64.
+fn u64_from_be_padded(buf: &[u8]) -> Option<u64> {
+    let split = buf.len().checked_sub(mem::size_of::<u64>())?;
+    let (hi, lo) = buf.split_at(split);
+    if hi.iter().any(|&b| b != 0) {
+        return None;
+    }
+    Some(u64::from_be_bytes(lo.try_into().ok()?))
+}
+
 #[derive(Debug)]
 pub struct PrintableAmountParams {
     pub coin_config: Option<CoinConfig>,
@@ -119,11 +131,7 @@ impl TryFrom<&custom::PrintableAmountParams> for PrintableAmountParams {
     fn try_from(params: &custom::PrintableAmountParams) -> Result<Self, Self::Error> {
         let coin_config =
             CoinConfig::try_from_bytes(&params.coin_config[..params.coin_config_len])?;
-        let amount = u64::from_be_bytes(
-            params.amount[params.amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongAmountLength)?,
-        );
+        let amount = u64_from_be_padded(&params.amount).ok_or(Error::WrongAmountLength)?;
         let is_fee = params.is_fee;
 
         Ok(PrintableAmountParams {
@@ -171,17 +179,9 @@ impl TryFrom<&custom::CreateTxParams> for TxParams {
     type Error = Error;
 
     fn try_from(params: &custom::CreateTxParams) -> Result<Self, Self::Error> {
-        let amount = u64::from_be_bytes(
-            params.amount[params.amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongAmountLength)?,
-        );
+        let amount = u64_from_be_padded(&params.amount).ok_or(Error::WrongAmountLength)?;
 
-        let fee = u64::from_be_bytes(
-            params.fee_amount[params.fee_amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongFeeLength)?,
-        );
+        let fee = u64_from_be_padded(&params.fee_amount).ok_or(Error::WrongFeeLength)?;
 
         let destination_address = address_from_hex_cstr(params.dest_address.as_ptr())?;
 
