@@ -1,5 +1,11 @@
 # Change Log
 
+## 1.6.2
+* Refuse to clear-sign a sponsored transaction that transfers the gas coin
+* Refuse dynamic token descriptors not issued for Sui (app name, coin type, version), and an over-long token package address
+* Swap: require the dynamic token descriptor's decimals to match the Exchange coin configuration
+* Swap: refuse amounts and fees that do not fit in 64 bits instead of truncating them
+
 ## 1.6.1
 * Build with the built-in Rust targets (`thumbv6m-none-eabi` for Nano X, `thumbv8m.main-none-eabi` for the other devices) instead of custom target specifications
 * Update the Rust SDK to 1.47.1 and the Rust nightly to 2026-09-15
