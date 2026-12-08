@@ -3,7 +3,7 @@ use core::convert::{TryFrom, TryInto};
 use core::mem;
 use core::str;
 
-use crate::parser::common::{CoinType, SuiAddressRaw, SUI_COIN_TYPE};
+use crate::parser::common::{CoinType, SuiAddressRaw, SUI_COIN_DECIMALS, SUI_COIN_TYPE};
 use crate::swap::Error;
 use crate::ui::common::coin_type_from_ticker;
 use crate::utils::MAX_COIN_DECIMALS;
@@ -147,6 +147,9 @@ pub struct TxParams {
     /// Exchange quote is an exact figure, never a send-max.
     pub includes_gas_coin: bool,
     pub expected_ticker: ArrayString<MAX_SWAP_TICKER_LENGTH>,
+    /// Decimals Exchange used to show the amount, from its coin config. Must match
+    /// the dynamic descriptor's magnitude when the coin is resolved through one.
+    pub expected_decimals: u8,
 }
 
 impl Default for TxParams {
@@ -159,6 +162,7 @@ impl Default for TxParams {
             gas_from_address_balance: false,
             includes_gas_coin: false,
             expected_ticker: ArrayString::new(),
+            expected_decimals: SUI_COIN_DECIMALS,
         }
     }
 }
@@ -184,9 +188,9 @@ impl TryFrom<&custom::CreateTxParams> for TxParams {
         let coin_config =
             CoinConfig::try_from_bytes(&params.coin_config[..params.coin_config_len])?;
 
-        let (coin_type, expected_ticker) = match coin_config.as_ref() {
-            None => (SUI_COIN_TYPE, ArrayString::new()),
-            Some(cc) => (coin_type_from_ticker(&cc.ticker), cc.ticker),
+        let (coin_type, expected_ticker, expected_decimals) = match coin_config.as_ref() {
+            None => (SUI_COIN_TYPE, ArrayString::new(), SUI_COIN_DECIMALS),
+            Some(cc) => (coin_type_from_ticker(&cc.ticker), cc.ticker, cc.decimals),
         };
 
         let gas_from_address_balance =
@@ -200,6 +204,7 @@ impl TryFrom<&custom::CreateTxParams> for TxParams {
             gas_from_address_balance,
             includes_gas_coin: false,
             expected_ticker,
+            expected_decimals,
         })
     }
 }

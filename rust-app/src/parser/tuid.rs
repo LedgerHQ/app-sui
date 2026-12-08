@@ -77,6 +77,10 @@ fn on_package_addr(d: &TlvData<'_>, out: &mut Tuid) -> Result<bool> {
     if ascii_bytes.len() < SUI_ADDRESS_LENGTH {
         return Err(TlvError::UnexpectedEof);
     }
+    // copy_from_slice panics on a length mismatch.
+    if ascii_bytes.len() > SUI_ADDRESS_LENGTH {
+        return Err(TlvError::LengthOverflow);
+    }
 
     out.package_addr.copy_from_slice(ascii_bytes.as_slice());
 
