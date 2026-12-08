@@ -127,6 +127,10 @@ pub fn parse_tuid(payload: &[u8], out: &mut Tuid) -> Result<()> {
     if received.flags & mandatory_tags != mandatory_tags {
         return Err(TlvError::MissingMandatoryTag);
     }
+    // A Move identifier is never empty.
+    if out.module.is_empty() || out.struct_name.is_empty() {
+        return Err(TlvError::HandlerFailed);
+    }
 
     Ok(())
 }

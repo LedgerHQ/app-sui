@@ -8,7 +8,10 @@
 #    must be refused with TLV_ERROR_OFFSET + TlvError::HandlerFailed. Without the
 #    check the APDU succeeds and no exception is raised.
 #
-# 2. Overlong package address. The TUID's package address was only checked for
+# 2. Empty TUID module or struct name. A Move identifier is never empty; such a
+#    TUID must be refused with TlvError::HandlerFailed.
+#
+# 3. Overlong package address. The TUID's package address was only checked for
 #    being too short; a hex address longer than 32 bytes reached copy_from_slice
 #    and panicked the app. It must be refused with TlvError::LengthOverflow.
 
@@ -44,6 +47,16 @@ def test_provide_dynamic_descriptor_foreign_domain_rejected(backend, firmware, o
 def test_provide_dynamic_descriptor_unhardened_coin_type_accepted(backend, firmware):
     client = Client(backend, use_block_protocol=True)
     client.provide_dynamic_token("DEEP", 6, DEEP_ADDRESS, "deep", "DEEP", coin_type=784)
+
+
+@pytest.mark.parametrize("module,struct", [("", "DEEP"), ("deep", "")], ids=["empty_module", "empty_struct"])
+def test_provide_dynamic_descriptor_empty_tuid_name_rejected(backend, firmware, module, struct):
+    client = Client(backend, use_block_protocol=True)
+
+    with pytest.raises(ExceptionRAPDU) as e:
+        client.provide_dynamic_token("DEEP", 6, DEEP_ADDRESS, module, struct)
+
+    assert e.value.status == TLV_HANDLER_FAILED
 
 
 def test_provide_dynamic_descriptor_overlong_package_rejected(backend, firmware):
