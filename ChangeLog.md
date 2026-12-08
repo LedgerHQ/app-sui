@@ -2,7 +2,7 @@
 
 ## 1.6.2
 * Refuse to clear-sign a sponsored transaction that transfers the gas coin
-* Refuse dynamic token descriptors not issued for Sui (app name, coin type, version), and an over-long token package address
+* Refuse dynamic token descriptors not issued for Sui (app name, coin type, version), an over-long token package address, and an empty token module or struct name
 * Swap: require the dynamic token descriptor's decimals to match the Exchange coin configuration
 * Swap: refuse amounts and fees that do not fit in 64 bits instead of truncating them
 * Update the Rust SDK to 1.48.0
