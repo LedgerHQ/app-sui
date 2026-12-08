@@ -4,8 +4,10 @@ build-std-features = ["compiler-builtins-mem"]
 
 # Per-device rustflags live in `[package.metadata.ledger.<device>]` (rust-app/Cargo.toml):
 # `cargo ledger` builds on the built-in triples, which several devices share.
+# The default only serves plain cargo commands (e.g. CI's `cargo tree`):
+# `cargo ledger` passes the triple of the device it builds for.
 [build]
-target = "flex"
+target = "thumbv8m.main-none-eabi"
 
 [alias]
 tt = "test --features extra_debug"
