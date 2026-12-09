@@ -996,7 +996,7 @@ impl<BS: Clone + Readable, OD: Clone + HasObjectData> AsyncParser<ProgrammableTr
                             }
                             let res = NoinlineFut(handle_move_call(
                                 call,
-                                &inputs,
+                                &mut inputs,
                                 self.object_data_source.clone(),
                                 &command_results,
                                 &mut self_deposit,
@@ -1299,7 +1299,7 @@ impl<BS: Clone + Readable, OD: Clone + HasObjectData> AsyncParser<ProgrammableTr
 
 async fn handle_move_call<OD: HasObjectData>(
     call: Command,
-    inputs: &BTreeMap<u16, InputValue>,
+    inputs: &mut BTreeMap<u16, InputValue>,
     object_data_source: OD,
     command_results: &BTreeMap<u16, CommandResult>,
     self_deposit: &mut Option<SuiAddressRaw>,
@@ -1339,12 +1339,17 @@ async fn handle_move_call<OD: HasObjectData>(
             // over-display/over-validate a transfer that sends less than it reserved
             // (B2CA-2793 finding 6). Require the split to fit within the reservation,
             // and reject if either value can't be determined.
+            //
+            // The split takes the amount out of the reservation, which keeps only the
+            // rest: record it, or a later `coin::redeem_funds` (or Hashi's
+            // `balance::redeem_funds`) of the same input would count the split amount
+            // a second time.
             match (get_arg_input(0), get_arg_input(1)) {
                 (
-                    Some(InputValue::FundsWithdrawal(coin_type, reservation)),
-                    Some(InputValue::Amount(split)),
+                    Some(&InputValue::FundsWithdrawal(coin_type, reservation)),
+                    Some(&InputValue::Amount(split)),
                 ) => {
-                    if split > reservation {
+                    let Some(remaining) = reservation.checked_sub(split) else {
                         info!("withdrawal_split: split exceeds reservation");
                         reject_on(
                             core::file!(),
@@ -1352,10 +1357,16 @@ async fn handle_move_call<OD: HasObjectData>(
                             SyscallError::NotSupported as u16,
                         )
                         .await
+                    };
+                    if let Some(&Argument::Input(withdrawal_ix)) = args.first() {
+                        inputs.insert(
+                            withdrawal_ix,
+                            InputValue::FundsWithdrawal(coin_type, remaining),
+                        );
                     }
                     let total = TotalCoinAmount {
-                        total_amount: *split,
-                        coin_type: *coin_type,
+                        total_amount: split,
+                        coin_type,
                         includes_gas_coin: false,
                     };
                     return Right(CommandResult::FundsWithdrawalSplit(total));

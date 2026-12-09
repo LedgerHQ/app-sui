@@ -5,6 +5,7 @@
 * Refuse dynamic token descriptors not issued for Sui (structure type, app name, coin type, version), an over-long token package address, and an empty token module or struct name
 * Swap: require the dynamic token descriptor's decimals to match the Exchange coin configuration
 * Swap: refuse amounts and fees that do not fit in 64 bits instead of truncating them
+* Fix SIP-58 transfer amount counting a split withdrawal twice when the rest of it is redeemed
 * Update the Rust SDK to 1.48.1
 
 ## 1.6.1
