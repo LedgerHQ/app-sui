@@ -77,6 +77,10 @@ fn on_package_addr(d: &TlvData<'_>, out: &mut Tuid) -> Result<bool> {
     if ascii_bytes.len() < SUI_ADDRESS_LENGTH {
         return Err(TlvError::UnexpectedEof);
     }
+    // copy_from_slice panics on a length mismatch.
+    if ascii_bytes.len() > SUI_ADDRESS_LENGTH {
+        return Err(TlvError::LengthOverflow);
+    }
 
     out.package_addr.copy_from_slice(ascii_bytes.as_slice());
 
@@ -122,6 +126,10 @@ pub fn parse_tuid(payload: &[u8], out: &mut Tuid) -> Result<()> {
         | tag_to_flag_u64(STRUCT_NAME_TAG);
     if received.flags & mandatory_tags != mandatory_tags {
         return Err(TlvError::MissingMandatoryTag);
+    }
+    // A Move identifier is never empty.
+    if out.module.is_empty() || out.struct_name.is_empty() {
+        return Err(TlvError::HandlerFailed);
     }
 
     Ok(())

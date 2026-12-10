@@ -174,6 +174,22 @@ class SuiSwapUnknownTokenDynamicTests(ExchangeTestRunner):
         verify_signature(public_key_bytes, blake2b(tx, digest_size=32).digest(), signature)
 
 
+# Negative: the dynamic descriptor matches the quoted ticker and the token objects'
+# coin type, but its magnitude (8) differs from the decimals Exchange used to show
+# the quote (6). Base units of the two are not the same amount, so the swap must not
+# be bound to it. Before the fix only the ticker and coin type were compared and the
+# device signed this with no prompt.
+class SuiSwapDynamicTokenDecimalsMismatchTests(SuiSwapUnknownTokenDynamicTests):
+    def perform_final_tx(self, destination, send_amount, fees, _memo):
+        client = Client(self.backend, use_block_protocol=True)
+
+        client.provide_dynamic_token("TADA", 8, USDC_DYNAMIC_TOKEN_ADDRESS,
+                                     USDC_DYNAMIC_TOKEN_MODULE, USDC_DYNAMIC_TOKEN_STRUCT)
+
+        [tx, obj_list] = client.build_usdc_simple_transaction_empty_gas_payment(OWNED_ADDRESS, destination, send_amount, fees)
+        client.sign_tx("m/44'/784'/12345'", tx, obj_list)
+
+
 # Negative: the host presents `TransferObjects{objects: [GasCoin], address}` -- the
 # send-max idiom -- with a gas object whose balance is exactly the quoted amount.
 # The pre-execution balance therefore matches the quote, but the recipient receives
@@ -495,6 +511,38 @@ class TestsSui:
                                                   "")
         # Exchange's "printable amount should exist": the library call came back
         # cleanly with no amount rather than dying mid-call.
+        assert e.value.status == EXCHANGE_PRINTABLE_AMOUNT_MISSING
+
+    # Negative: see SuiSwapDynamicTokenDecimalsMismatchTests.
+    def test_sui_swap_rejects_dynamic_token_decimals_mismatch(self, backend, exchange_navigation_helper):
+        runner = SuiSwapDynamicTokenDecimalsMismatchTests(backend, exchange_navigation_helper)
+        runner.perform_valid_swap_from_custom(runner.valid_destination_1,
+                                              runner.valid_send_amount_1,
+                                              runner.valid_fees_1,
+                                              "")
+        with pytest.raises(ExceptionRAPDU) as e:
+            runner.perform_coin_specific_final_tx(runner.valid_destination_1,
+                                                  runner.valid_send_amount_1,
+                                                  runner.valid_fees_1,
+                                                  "")
+        assert e.value.status == Errors.SUI_SWAP_TX_PARAM_MISMATCH
+
+    # Negative: Exchange passes amounts as 128-bit buffers, and the app read only their
+    # low 64 bits, so 2^64 + x was shown, and later matched, as x. An amount or fee
+    # that does not fit in a u64 must be refused while Exchange gathers the printable
+    # amount. Before the fix the call succeeded and the swap went on to the UI with
+    # the truncated value, so no exception was raised here.
+    @pytest.mark.parametrize("field", ["amount", "fees"])
+    def test_sui_swap_rejects_u64_overflow(self, backend, exchange_navigation_helper, field):
+        runner = GenericSuiTests(backend, exchange_navigation_helper)
+        amount = runner.valid_send_amount_1
+        fees = runner.valid_fees_1
+        if field == "amount":
+            amount += 1 << 64
+        else:
+            fees += 1 << 64
+        with pytest.raises(ExceptionRAPDU) as e:
+            runner.perform_valid_swap_from_custom(runner.valid_destination_1, amount, fees, "")
         assert e.value.status == EXCHANGE_PRINTABLE_AMOUNT_MISSING
 
     # Positive: the unknown ticker is accepted once a matching dynamic descriptor is provided.

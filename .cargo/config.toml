@@ -2,11 +2,6 @@
 build-std = ["core", "alloc"]
 build-std-features = ["compiler-builtins-mem"]
 
-# Per-device rustflags live in `[package.metadata.ledger.<device>]` (rust-app/Cargo.toml):
-# `cargo ledger` builds on the built-in triples, which several devices share.
-[build]
-target = "flex"
-
 [alias]
 tt = "test --features extra_debug"
 br = "build --release"

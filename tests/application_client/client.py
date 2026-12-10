@@ -177,17 +177,22 @@ class Client:
                               address: str,
                               module: str,
                               struct: str,
-                              trailing_padding: int = 0):
+                              trailing_padding: int = 0,
+                              app: str = "Sui",
+                              coin_type: int = 0x80000310,
+                              version: int = 1,
+                              structure_type: int = DYNAMIC_TOKEN):
         tuid = format_tlv(DynamicTokenTag_TUID.TAG_TOKEN_PACKAGE_ADDRESS, address)
         tuid += format_tlv(DynamicTokenTag_TUID.TAG_TOKEN_MODULE_NAME, module)
         tuid += format_tlv(DynamicTokenTag_TUID.TAG_TOKEN_STRUCT_NAME, struct)
 
         print(tuid)
 
-        payload = format_tlv(DynamicTokenTag.STRUCTURE_TYPE, DYNAMIC_TOKEN)
-        payload += format_tlv(DynamicTokenTag.VERSION, 1)
-        payload += format_tlv(DynamicTokenTag.COIN_TYPE, 0x80000310)
-        payload += format_tlv(DynamicTokenTag.APP, "Sui")
+        # Test-only overrides of the domain fields, to build a descriptor for another app.
+        payload = format_tlv(DynamicTokenTag.STRUCTURE_TYPE, structure_type)
+        payload += format_tlv(DynamicTokenTag.VERSION, version)
+        payload += format_tlv(DynamicTokenTag.COIN_TYPE, coin_type)
+        payload += format_tlv(DynamicTokenTag.APP, app)
         payload += format_tlv(DynamicTokenTag.TICKER, ticker)
         payload += format_tlv(DynamicTokenTag.MAGNITUDE, magnitude)
         payload += format_tlv(DynamicTokenTag.TUID, tuid)

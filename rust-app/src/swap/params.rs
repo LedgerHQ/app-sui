@@ -3,7 +3,7 @@ use core::convert::{TryFrom, TryInto};
 use core::mem;
 use core::str;
 
-use crate::parser::common::{CoinType, SuiAddressRaw, SUI_COIN_TYPE};
+use crate::parser::common::{CoinType, SuiAddressRaw, SUI_COIN_DECIMALS, SUI_COIN_TYPE};
 use crate::swap::Error;
 use crate::ui::common::coin_type_from_ticker;
 use crate::utils::MAX_COIN_DECIMALS;
@@ -106,6 +106,18 @@ impl CoinConfig {
     }
 }
 
+/// Exchange passes amounts as right-aligned big-endian buffers of up to 128 bits.
+/// Sui amounts are u64, so a value with any non-zero byte above the low 8 cannot be
+/// represented and must be refused rather than reduced mod 2^64.
+fn u64_from_be_padded(buf: &[u8]) -> Option<u64> {
+    let split = buf.len().checked_sub(mem::size_of::<u64>())?;
+    let (hi, lo) = buf.split_at(split);
+    if hi.iter().any(|&b| b != 0) {
+        return None;
+    }
+    Some(u64::from_be_bytes(lo.try_into().ok()?))
+}
+
 #[derive(Debug)]
 pub struct PrintableAmountParams {
     pub coin_config: Option<CoinConfig>,
@@ -119,11 +131,7 @@ impl TryFrom<&custom::PrintableAmountParams> for PrintableAmountParams {
     fn try_from(params: &custom::PrintableAmountParams) -> Result<Self, Self::Error> {
         let coin_config =
             CoinConfig::try_from_bytes(&params.coin_config[..params.coin_config_len])?;
-        let amount = u64::from_be_bytes(
-            params.amount[params.amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongAmountLength)?,
-        );
+        let amount = u64_from_be_padded(&params.amount).ok_or(Error::WrongAmountLength)?;
         let is_fee = params.is_fee;
 
         Ok(PrintableAmountParams {
@@ -147,6 +155,9 @@ pub struct TxParams {
     /// Exchange quote is an exact figure, never a send-max.
     pub includes_gas_coin: bool,
     pub expected_ticker: ArrayString<MAX_SWAP_TICKER_LENGTH>,
+    /// Decimals Exchange used to show the amount, from its coin config. Must match
+    /// the dynamic descriptor's magnitude when the coin is resolved through one.
+    pub expected_decimals: u8,
 }
 
 impl Default for TxParams {
@@ -159,6 +170,7 @@ impl Default for TxParams {
             gas_from_address_balance: false,
             includes_gas_coin: false,
             expected_ticker: ArrayString::new(),
+            expected_decimals: SUI_COIN_DECIMALS,
         }
     }
 }
@@ -167,26 +179,18 @@ impl TryFrom<&custom::CreateTxParams> for TxParams {
     type Error = Error;
 
     fn try_from(params: &custom::CreateTxParams) -> Result<Self, Self::Error> {
-        let amount = u64::from_be_bytes(
-            params.amount[params.amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongAmountLength)?,
-        );
+        let amount = u64_from_be_padded(&params.amount).ok_or(Error::WrongAmountLength)?;
 
-        let fee = u64::from_be_bytes(
-            params.fee_amount[params.fee_amount.len() - mem::size_of::<u64>()..]
-                .try_into()
-                .map_err(|_| Error::WrongFeeLength)?,
-        );
+        let fee = u64_from_be_padded(&params.fee_amount).ok_or(Error::WrongFeeLength)?;
 
         let destination_address = address_from_hex_cstr(params.dest_address.as_ptr())?;
 
         let coin_config =
             CoinConfig::try_from_bytes(&params.coin_config[..params.coin_config_len])?;
 
-        let (coin_type, expected_ticker) = match coin_config.as_ref() {
-            None => (SUI_COIN_TYPE, ArrayString::new()),
-            Some(cc) => (coin_type_from_ticker(&cc.ticker), cc.ticker),
+        let (coin_type, expected_ticker, expected_decimals) = match coin_config.as_ref() {
+            None => (SUI_COIN_TYPE, ArrayString::new(), SUI_COIN_DECIMALS),
+            Some(cc) => (coin_type_from_ticker(&cc.ticker), cc.ticker, cc.decimals),
         };
 
         let gas_from_address_balance =
@@ -200,6 +204,7 @@ impl TryFrom<&custom::CreateTxParams> for TxParams {
             gas_from_address_balance,
             includes_gas_coin: false,
             expected_ticker,
+            expected_decimals,
         })
     }
 }

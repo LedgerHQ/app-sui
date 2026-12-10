@@ -446,6 +446,34 @@ pub async fn sign_apdu(io: HostIO, ctx: &RunCtx, settings: Settings, ui: UserInt
     ctx.set_swap_sign_success();
 }
 
+/// `parse_dynamic_token_tlv` only verifies the signature, and the COIN_META key it
+/// checks against is shared by every app that takes dynamic token descriptors. It
+/// leaves `version`, `app_name` and `coin_type` unchecked, so without this a
+/// descriptor signed for another app's token would be accepted here.
+fn check_dynamic_token_domain(out: &DynamicTokenOut) -> Result<(), TlvError> {
+    const DYNAMIC_TOKEN_VERSION: u8 = 1;
+    const SUI_SLIP44: u32 = 784;
+    const SUI_SLIP44_HARDENED: u32 = 0x8000_0000 | SUI_SLIP44;
+
+    let coin_type = match out.coin_type.len() {
+        1..=4 => {
+            let mut buf = [0u8; 4];
+            buf[4 - out.coin_type.len()..].copy_from_slice(&out.coin_type);
+            u32::from_be_bytes(buf)
+        }
+        _ => return Err(TlvError::HandlerFailed),
+    };
+
+    if out.version != DYNAMIC_TOKEN_VERSION
+        || out.app_name != "Sui"
+        || !matches!(coin_type, SUI_SLIP44 | SUI_SLIP44_HARDENED)
+    {
+        trace!("Dynamic token descriptor is not for Sui\n");
+        return Err(TlvError::HandlerFailed);
+    }
+    Ok(())
+}
+
 pub async fn validate_tlv(io: HostIO, ctx: &RunCtx) {
     const TLV_ERROR_OFFSET: u16 = 0x7000;
 
@@ -487,7 +515,10 @@ pub async fn validate_tlv(io: HostIO, ctx: &RunCtx) {
 
     let mut out = DynamicTokenOut::default();
 
-    match parse_dynamic_token_tlv(b_arr.as_slice() as &[u8], &mut out) {
+    // The domain check shares the parse error path so it costs no extra await.
+    match parse_dynamic_token_tlv(b_arr.as_slice() as &[u8], &mut out)
+        .and_then(|()| check_dynamic_token_domain(&out))
+    {
         Ok(()) => trace!("tlv parsing succeed\n"),
         Err(err) => {
             trace!("tlv parsing failed: {}\n", err as u8);
