@@ -146,7 +146,12 @@ fn coin_type_ok(expected: &TxParams, received: &TxParams, ctx: &RunCtx) -> bool 
         expected.expected_ticker.as_str()
     );
     let dynamic_ticker = ctx.get_token_ticker();
-    if dynamic_ticker.is_empty() || expected.expected_ticker.as_str() != dynamic_ticker.as_str() {
+    // Exchange showed the amount scaled by its coin config's decimals; a descriptor
+    // with a different magnitude names a token whose base units mean something else.
+    if dynamic_ticker.is_empty()
+        || expected.expected_ticker.as_str() != dynamic_ticker.as_str()
+        || expected.expected_decimals != ctx.get_token_divisor()
+    {
         return false;
     }
     info!(
